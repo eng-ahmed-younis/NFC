@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- ══════════════════════════════════════════════
+         PERMISSIONS
+         NFC permission is required to read/write tags.
+         No runtime prompt needed — granted at install time.
+    ══════════════════════════════════════════════ -->
+    <uses-permission android:name="android.permission.NFC" />
+
+    <!-- ══════════════════════════════════════════════
+         HARDWARE FEATURES
+         android:required="true"  → Play Store hides app on devices without NFC
+         android:required="false" → App installs on all devices; check NfcManager.isSupported at runtime
+    ══════════════════════════════════════════════ -->
+    <uses-feature
+        android:name="android.hardware.nfc"
+        android:required="true" />
+
+    <application
+        android:name=".presentation.MyApp"
+        android:allowBackup="true"
+        android:label="@string/app_name"
+        android:theme="@style/Theme.NFC">
+
+        <activity
+            android:name=".presentation.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <!--
+                singleTop is CRITICAL for NFC.
+                Without it Android creates a NEW MainActivity instance on every
+                tag tap, so onNewIntent() never fires — you get onCreate() instead,
+                losing your current UI state each time.
+            -->
+
+            <!-- Standard launcher intent -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- ══════════════════════════════════════════════
+                 NFC INTENT FILTERS
+                 Android tries these in priority order:
+                   1. NDEF_DISCOVERED  (most specific — preferred)
+                   2. TECH_DISCOVERED  (by tech stack)
+                   3. TAG_DISCOVERED   (catch-all fallback)
+                 Declare the most specific filter your app needs.
+            ══════════════════════════════════════════════ -->
+
+            <!-- 1. NDEF tag with plain text payload -->
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
+            <!-- 2. NDEF tag with a URL (https or http) -->
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="https" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="http" />
+            </intent-filter>
+
+            <!-- 3. NDEF tag with a custom MIME type (your app's proprietary payload) -->
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.com.myapp" />
+            </intent-filter>
+
+            <!-- 4. TECH_DISCOVERED — matches by NFC tech stack (see tech_list.xml below) -->
+            <intent-filter>
+                <action android:name="android.nfc.action.TECH_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+
+            <!--
+                tech_list.xml tells Android which tech stacks this filter matches.
+            -->
+            <meta-data
+                android:name="android.nfc.action.TECH_DISCOVERED"
+                android:resource="@xml/tech_list" />
+
+            <!-- 5. TAG_DISCOVERED — absolute fallback, fires for ANY NFC tag -->
+            <intent-filter>
+                <action android:name="android.nfc.action.TAG_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+
+        </activity>
+
+    </application>
+</manifest>
